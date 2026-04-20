@@ -23,14 +23,16 @@ metadata: {"openclaw":{"emoji":"📦","requires":{"bins":[]},"os":["linux","darw
 
 ## Token估算
 
-| 内容 | 公式 |
-|------|------|
-| 主要中文 | `字符数 / 2` |
-| 主要英文 | `字符数 / 4` |
-| 混合 | `字符数 / 3` |
-| JSON/代码多 | `字符数 / 3.5` |
+| 内容 | 公式 | 说明 |
+|------|------|------|
+| 主要中文 | `字符数 / 1.5` | 中文token密度高 |
+| 主要英文 | `字符数 / 4` | 英文token密度低 |
+| 混合 | `字符数 / 3` | 通用估算（脚本默认） |
+| JSON/代码多 | `字符数 / 3.5` | 结构化内容更紧凑 |
 
-**快速判断**：session文件 > 32K字符 ≈ > 8K tokens，该压缩了。
+**注意**：以上为粗略估算，实际token数因模型而异。建议用模型官方tokenizer精确计算。
+
+**快速判断**：session文件 > 32K字符 ≈ > 8K tokens（混合内容），该压缩了。
 
 ---
 
@@ -71,23 +73,25 @@ metadata: {"openclaw":{"emoji":"📦","requires":{"bins":[]},"os":["linux","darw
 
 | 优先级 | 内容 | 删减顺序 |
 |--------|------|---------|
-| P0 | 失败的tool调用、错误 | 1st |
-| P1 | 大型tool输出（>500字符） | 2nd |
-| P2 | 导航/探索调用（ls, pwd, grep未命中） | 3rd |
-| P3 | 成功但常规的tool调用 | 4th |
-| P4 | 冗长的assistant解释 | 5th |
-| P5 | 日常寒暄（"好的""谢谢"） | 6th |
+| P0 | 无法解析的行（安全保留） | 保留 |
+| P1 | 大型tool输出（>2000字符） | 1st |
+| P2 | 导航/探索调用（ls, pwd, grep未命中） | 2nd |
+| P3 | 成功但常规的tool调用 | 3rd |
+| P4 | 冗长的assistant解释 | 4th |
+| P5 | 日常寒暄（"好的""谢谢"） | 5th |
 | P6 | 有意图的用户消息 | 保留 |
 | P7 | 最近对话（tail） | 保留 |
-| P8 | Session header | 保留 |
+| P8 | System消息 | 保留 |
+| P9 | 已有Summary（合并处理） | 合并 |
+| P10 | Session header | 保留 |
 
 ### 压缩模式
 
 | 模式 | Token目标 | 操作 | 适用场景 |
 |------|----------|------|---------|
-| light | 6K | 只删P0-P2 | 刚过阈值，主要是tool膨胀 |
-| standard | 4K | 删P0-P3，摘要P4-P5 | 常规维护（默认） |
-| aggressive | 2.5K | 删P0-P5，最大化摘要 | session很长，需要最大压缩 |
+| light | 6K | 只删P1-P2 | 刚过阈值，主要是tool膨胀 |
+| standard | 4K | 删P1-P3，摘要P4-P5 | 常规维护（默认） |
+| aggressive | 2.5K | 删P1-P5，最大化摘要 | session很长，需要最大压缩 |
 
 ### 操作步骤
 
@@ -122,14 +126,14 @@ metadata: {"openclaw":{"emoji":"📦","requires":{"bins":[]},"os":["linux","darw
 
 ```
 [SESSION SUMMARY]
-• [Decision] <决定内容> → memory/2026-04-20.md##Section
-• [Technical] <解决方案> → memory/2026-04-20.md##Section
+• [Decision] <决定内容> → memory/<YYYY-MM-DD>.md##Section
+• [Technical] <解决方案> → memory/<YYYY-MM-DD>.md##Section
 • [Fact] <关键事实>
 • [State] <当前任务状态>
 • [Warning] <未来必须知道的事>
 ```
 
-**规则**：≤6条、每条≤2行、带文件引用、用标签分类、只写结果不写过程。
+**规则**：≤6条、每条≤2行、带文件引用、用标签分类、只写结果不写过程。日期使用当天日期。
 
 ### 处理已有Summary
 
